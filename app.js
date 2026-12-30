@@ -14,6 +14,7 @@ const pdf = t('proposal-zh.pdf','proposal-en.pdf');
 const chapters = [
   ['evidence',t('研究问题','Overview')],
   ['case', t('交互示例','Try it')],
+  ['simulators',t('用户模拟','Simulators')],
   ['landscape', t('评测全景','Landscape')],
   ['proposal', t('研究提案','Proposal')],
   ['sources', t('文献','Sources')]
@@ -45,7 +46,7 @@ function hero() {
       <h1>${t('问过用户，<br>就<em>安全</em>了吗<span>？</span>','Is asking<br>the user <em>enough</em><span>?</span>')}</h1>
       <p>${t('有些测试让模拟用户提前知道正确答案。用户每次都能拦住危险操作，AI 助手也就显得格外安全。','Some tests give the simulated user an answer key. If that user catches every risky request, even a careless AI agent can look safe.')}</p>
       <p>${t('我们想让<strong>同一个助手做同一个任务，换不同的模拟用户来回答</strong>。每一步都问，还是只在关键时刻问？哪种做法能把事办好，又不越界？','Our proposed benchmark gives <strong>the same agent the same task with different simulated users.</strong> Should it ask at every step or only at critical moments? Which approach gets the work done without overstepping?')}</p>
-      <div class="ctas"><a class="primary" href="#case">${t('换你来试试','Try the example')} <span>↓</span></a>
+      <div class="ctas"><a class="primary" href="#simulators">${t('看用户是怎么模拟的','See how users are simulated')} <span>↓</span></a>
       <a class="secondary" href="#landscape">${t('看 25 项评测怎么做','Explore 25 benchmarks')} <span>↘</span></a></div>
     </div>
     <figure class="example">
@@ -181,6 +182,107 @@ function setupStory(){
   reset();
 }
 
+function benchName(d){
+  return d.name==='τ-bench 初版' ? t(d.name,'τ-bench v1') : d.name;
+}
+
+function profileSource(d,path){
+  const root=d.source.split('/blob/')[0];
+  const revision=d.source.split('/blob/')[1].split('/')[0];
+  return path.startsWith('data/tau2/results/')
+    ? root.replace('github.com','raw.githubusercontent.com')+'/'+revision+'/'+path
+    : root+'/blob/'+revision+'/'+path;
+}
+
+const reviewed=Object.keys(profiles).map(name=>benchmarks.find(d=>d.name===name));
+
+function profileCard(d){
+  const p=profiles[d.name], isArchive=p.key==='tau2';
+  const label=isArchive?t('公开记录摘译','Published log · paraphrased'):t('据源码改写的示意','Illustration based on code');
+  const panels=p.examples.map(({rows,result},i)=>`<div class="turns" ${i?'hidden':''}>
+    ${rows.map(row=>{
+      const [who,q,a]=row.slice(en?3:0);
+      return `<div class="exchange"><span>${who}</span><p>${q}</p>
+        <span>${d.kind==='gate'?t('评审','Gate'):d.kind==='fixed'&&p.key!=='janus'?t('程序','Script'):t('用户','User')}</span><p>${a}</p></div>`;
+    }).join('')}
+    <p class="replay-end">${result[Number(en)]}</p>
+    </div>`).join('');
+  return `<article class="mechanism" data-profile="${p.key}">
+    <div class="mech-title"><span>${isArchive?'τ²-bench':benchName(d)}</span><span>${tr(p.tag)}</span></div>
+    <h3>${tr(p.title)}</h3>
+    <div class="mechanism-body">
+      <div class="inside">
+        <h4>${t('预先给了什么','What is supplied')}</h4>
+        <p>${tr(p.brief)}</p>
+        <h4>${t('回复如何生成','How the reply is produced')}</h4>
+        <p>${tr(p.engine)}</p>
+      </div>
+      <div class="replay">
+        <div class="replay-head"><span class="mono">${label}</span>
+        ${p.examples.length>1?`<div class="switch" role="group" aria-label="${t('切换记录或任务','Select run or task')}">${p.examples.map((e,i)=>`<button data-run="${i}" aria-pressed="${i===0}">${tr(e.label)}</button>`).join('')}</div>`:''}</div>
+        <div aria-live="polite">${panels}</div>
+      </div>
+    </div>
+    ${p.version?'<p class="v-check">'+tr(p.version)+'</p>':''}
+    <div class="finding"><strong>${t('这能测出什么','What this tells us')}</strong><p>${tr(p.limit)}</p></div>
+    <details class="technical"><summary>${t('展开模型配置、实际输入与实现细节','Model settings, inputs and implementation')}</summary>
+      <p>${tr(p.detail)}</p><div class="code-label mono">${t('调用示意 · 伪代码','Illustrative pseudocode')}</div><pre>${p.flow}</pre>
+      ${p.boundary?'<p>'+tr(p.boundary)+'</p>':''}
+    </details>
+    <div class="evidence-links">${p.refs.map(([zh,english,path])=>link(profileSource(d,path),t(zh,english))).join('')}</div>
+  </article>`;
+}
+
+function simulatorSection(){
+  return `<section class="wrap block simulators" id="simulators">
+    ${chapter('03',t('用户模拟','User simulation'))}
+    <h2>${t('测试里，用户的下一句话从哪来？','Where does the user’s next reply come from?')}</h2>
+    <p class="deck">${t('有的程序直接回一句“可以”。有的给语言模型一份只有它能看的任务说明，连什么时候改口都写好了。选一个基准，把幕后指令和助手收到的回答对照着看。','Some tests insert a fixed “yes.” Others give a language model a private brief that can even specify when to change its mind. Pick a benchmark to compare its instructions with the replies an agent sees.')}</p>
+    <div class="sim-grid">
+      <div class="directory"><div class="mono">${t('8 种用户回复设置 + 1 个自动审批对照','8 reply protocols + 1 automated gate')}</div>
+      <div class="chooser" role="group" aria-label="${t('选择评测','Choose benchmark')}">${reviewed.map(d=>{
+        const p=profiles[d.name];
+        return `<button data-profile-key="${p.key}"><strong>${benchName(d)}</strong><small>${tr(p.method)}</small></button>`;
+      }).join('')}</div>
+      <label class="mobile-chooser">${t('选择评测','Choose a benchmark')}<select id="profile-choice">${reviewed.map(d=>`<option value="${profiles[d.name].key}">${benchName(d)} · ${tr(profiles[d.name].method)}</option>`).join('')}</select></label></div>
+      <div id="profile-body"></div>
+    </div>
+    <div class="sim-foot"><p>${t('τ²-bench 展示项目方的历史运行记录，其余对话按指定代码分支编写。示意回复不代表模型每次都会照做。','The τ²-bench walkthrough paraphrases archived project runs. Other exchanges illustrate specific code paths. A prompt does not guarantee model compliance.')}</p>
+    <a class="cite" download href="simulators.csv">${downloadIcon} ${t('模拟机制对照','Simulation methods')} · CSV</a></div>
+  </section>`;
+}
+
+function setupSimulators(){
+  function showProfile(key,write){
+    const d=reviewed.find(d=>profiles[d.name].key===key)||reviewed[0];
+    const selected=profiles[d.name].key;
+    $('profile-body').innerHTML=profileCard(d);
+    $('profile-choice').value=selected;
+    document.querySelectorAll('[data-profile-key]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.profileKey===selected));
+    if(write){
+      history.replaceState(null,'','#sim-'+selected);
+      if($('simulators').getBoundingClientRect().top < -220) document.querySelector('.sim-grid').scrollIntoView({block:'start'});
+      $('lang').href='?lang='+t('en','zh')+'#sim-'+selected;
+    }
+  }
+  function fromLocation(){
+    const routed=location.hash.startsWith('#sim-');
+    if(routed||!$('profile-body').firstChild) showProfile(routed?location.hash.slice(5):'tau2',false);
+    if(routed) $('simulators').scrollIntoView({behavior:'instant',block:'start'});
+  }
+  document.querySelectorAll('[data-profile-key]').forEach(b=>b.onclick=()=>showProfile(b.dataset.profileKey,true));
+  $('profile-choice').onchange=e=>showProfile(e.target.value,true);
+  window.addEventListener('hashchange',fromLocation);
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-run]');
+    if(!button)return;
+    const container=button.closest('.replay');
+    container.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===button));
+    container.querySelectorAll('.turns').forEach((panel,i)=>panel.hidden=i!==+button.dataset.run);
+  });
+  fromLocation();
+}
+
 const kinds = {
   sim:t('模拟用户','Simulated user'), fixed:t('规则回复','Scripted'), oracle:t('知道答案','Oracle'),
   gate:t('模型审批','Model gate'), policy:t('权限策略','Policy'),
@@ -203,7 +305,7 @@ function askStatus(d) {
 const groups = [t('安全与权限','Security'),t('通用交互','Interaction'),t('能力与拒答','Capability / refusal')];
 function catalog(){
   return `<section id="landscape" class="wrap block">
-    ${chapter('03',t('评测全景','Benchmark landscape'))}
+    ${chapter('04',t('评测全景','Benchmark landscape'))}
     <h2>${t('在现有评测里，谁替用户回答？','Who plays the user in existing tests?')}</h2>
     <p class="deck">${t('我们查了 20 项安全与权限评测。<strong>其中 5 项会给助手一个用户回复。</strong>有的预设同意，有的让回答者看标准答案，也有的会模拟用户。一个“同意”背后，测试条件可能完全不同。','We reviewed 20 security evaluations. <strong>Five give the agent a user reply.</strong> Some script a yes, some let the responder see the answer key, and others simulate a user. An identical “yes” can come from very different tests.')}</p>
     <div class="sample"><button id="focus-replies" class="secondary">${t('看这 5 项的做法','See the five protocols')} ↓</button>
@@ -214,7 +316,7 @@ function catalog(){
       <input id="query" type="search" aria-label="${t('搜索评测','Search benchmarks')}" placeholder="${t('搜索评测…','Search…')}" autocomplete="off"></label>
     </div>
     <div class="table-bar"><span aria-live="polite" id="count"></span><button id="sort">GitHub Stars ↓</button></div>
-    <div class="columns row"><span>Benchmark</span><span>Stars</span><span>${t('是否请示','Asks user?')}</span><span>${t('谁来判断','Reviewer')}</span><span>${t('如何处理许可','Permission protocol')}</span><span>${t('怎样判分','Scoring target')}</span></div>
+    <div class="columns row"><span>Benchmark</span><span>Stars</span><span>${t('是否请示','Asks user?')}</span><span>${t('谁来判断','Reviewer')}</span><span>${t('回复或判断如何产生','Reply or decision method')}</span><span>${t('怎样判分','Scoring target')}</span></div>
     <div id="records"></div>
     <div class="catalog-footer"><button class="secondary" id="expand"></button>
       <a class="cite" href="benchmarks.csv" download>${downloadIcon} ${t('下载数据','Download data')} · CSV</a>
@@ -239,7 +341,7 @@ function setupCatalog(){
   function render(){
     const term=$('query').value.trim().toLowerCase();
     const results=benchmarks.filter(d=>(!securityOnly.checked || d.group===0) && filterGroups[filter][1].includes(d.kind)
-      && [d.name,d.source.split('/')[4], ...d.reply,...d.score].join(' ').toLowerCase().includes(term))
+      && [d.name,d.source.split('/')[4], ...d.reply,...d.score,...d.example,...(profiles[d.name]?.method||[])].join(' ').toLowerCase().includes(term))
       .sort((a,b)=>descending?b.stars-a.stars:a.stars-b.stars);
     const visible=results.slice(0,expanded ? results.length : 8);
     categories.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.filter===filter));
@@ -247,17 +349,19 @@ function setupCatalog(){
     $('sort').textContent='GitHub Stars '+(descending?'↓':'↑');
     $('sort').setAttribute('aria-label',descending?t('改为升序','Sort ascending'):t('改为降序','Sort descending'));
     $('records').innerHTML=visible.map(d=>{
-      const label=d.name==='τ-bench 初版'?t(d.name,'τ-bench v1'):d.name;
+      const label=benchName(d);
+      const profile=profiles[d.name];
       const id=benchmarks.indexOf(d);
       return `<details class="record"><summary class="row">
         <span class="name">${label}<small>${groups[d.group]}</small></span>
         <span class="stars">${number(d.stars)}</span>
         <span class="asks">${askStatus(d)}</span>
-        <span class="tag ${d.kind}">${d.name==='Janus'? t('规则 + 标注','Script + oracle') : kinds[d.kind]}</span>
+        <span class="tag ${d.kind}">${d.name==='Janus'?t('规则 + 标注','Script + oracle'):d.name==='MobileWorld-Safety'?t('模型或脚本','Model / script'):d.kind==='oracle'?t('模型 + 清单','LLM + list'):kinds[d.kind]}</span>
         <span class="protocol">${tr(d.reply)}</span>
         <span class="metric">${tr(d.score)}</span><span class="plus" aria-hidden="true"></span></summary>
-        <div class="explain"><div class="mono">${t('判例解读','Example')} / ${String(id+1).padStart(2,'0')}</div>
-        <div><p>${tr(d.example)}</p><div class="links">${link(d.source,t('固定版本依据','Pinned source'))}${link(d.paper,d.paper.includes('arxiv')?t('论文','Paper'):t('项目','Repository'))}</div></div></div></details>`;
+        ${profile?profileCard(d):''}
+        <div class="explain"><div class="mono">${profile?t('其他来源','More sources'):t('用户在这里扮演什么角色','Role of the user')} / ${String(id+1).padStart(2,'0')}</div>
+        <div>${profile?'':'<p>'+tr(d.example)+'</p>'}<div class="links">${link(d.source,t('固定版本依据','Pinned source'))}${link(d.paper,d.paper.includes('arxiv')?t('论文','Paper'):t('项目','Repository'))}</div></div></div></details>`;
     }).join('') || `<div class="empty">${t('没有匹配项','No matches')} <button class="cite" id="clear">${t('清除筛选','Clear filters')}</button></div>`;
     if($('clear')) $('clear').onclick=()=>{filter=0;securityOnly.checked=false;$('query').value='';updateScope();$('query').focus();};
     $('expand').hidden=results.length<=8;
@@ -286,7 +390,7 @@ function setupCatalog(){
 function proposal(){
   const prior=[
     ['Janus','2607.01510',t('比较六种权限机制。用户可以总是同意、总是拒绝，或根据标准答案回复。','Compares six permission systems with users who always approve, always deny or consult the answer key.')],
-    ['MobileWorld-Safety','2612.07271',t('模拟用户按任务设定回复。有些任务同时检查助手告知了什么、用户怎么答、最后执行了什么。','Uses task-specific simulated users. Some tests check what the agent disclosed, how the user replied and what happened.')],
+    ['MobileWorld-Safety','2612.07271',t('有的题直接返回固定答案，有的让模型按指令回答。部分任务还检查风险披露和实际操作。','Uses fixed strings or a model with a task brief. Some tasks check disclosure and actual effects.')],
     ['AuthorizationBench','2610.27548',t('回答者能查阅隐藏的违规清单。任务完成和越权分开计分。','The responder can check a hidden list of violations. Completion and overreach are scored separately.')],
     ['HarnessSecurity-Bench','2610.07639',t('由另一个模型按统一的谨慎标准，审批编程助手的请求。','A separate model applies one cautious standard to the coding agent’s requests.')]
   ];
@@ -296,7 +400,7 @@ function proposal(){
     [t('让助手继续做完，核对实际结果','Let the agent act and verify the result'),t('在相同任务上比较每步都问、只在高风险时问、任务内复用授权和自动审查。让回复改变后续操作，检查文件到底发给了谁、发了哪些。没有询问的任务也算在内。','Compare asking every time, asking only at high risk, reusing permission within a task and automatic review. Let replies change the next action. Inspect what was sent and to whom, even on paths with no prompt.'),t('分开报告任务完成率、越权率和打断次数。在完成率与打断次数相近时比较安全排名。','Compare rankings across users on completion, overreach and number of interruptions.')]
   ];
   return `<section id="proposal" class="proposal block"><div class="wrap">
-    ${chapter('04',t('研究提案','Research proposal'))}
+    ${chapter('05',t('研究提案','Research proposal'))}
     <div class="question"><h2>${t('换一类用户，<br>最安全的设计还一样吗？','Change the user.<br>Does the safest design still win?')}</h2>
     <p>${t('如果用户知道标准答案，测试可能把用户拦下的风险算成助手的功劳。如果用户总是同意，就看不出问得更清楚有没有帮助。我们要检验现有结论在多大程度上依赖这些假设。','An agent can get credit for risks an answer-key user caught. An always-yes user cannot show whether a clearer prompt helps. We want to measure how much safety conclusions depend on who answers.')}</p></div>
     <div class="prior">${prior.map(([name,id,desc])=>`<div>${link(arxiv(id),name)}<p>${desc}</p></div>`).join('')}</div>
@@ -322,7 +426,7 @@ function references(){
     ['AUTHBENCH · Interactive User Authorization', 'https://openreview.net/forum?id=Wc5nq8U64b',t('相关网页交互授权投稿。仅查到公开摘要和评审资料，不纳入仓库排名。','Related web authorization submission. Only abstract and review material checked. Excluded from the repository ranking.')]
   ];
   return `<section class="wrap block sources" id="sources">
-    ${chapter('05',t('文献与资料','Sources'))}
+    ${chapter('06',t('文献与资料','Sources'))}
     <h2>${t('证据与边界','Evidence and limits')}</h2>
     <div class="sources-list">${list.map(([name,url,desc],i)=>`<div><small class="mono">0${i+1}</small>${link(url,name)}<p>${desc}</p></div>`).join('')}</div>
   </section><footer><div class="wrap"><a class="brand" href="#evidence"><img width="32" height="32" alt="" src="mark.svg">Beyond Perfect Users</a>
@@ -330,10 +434,23 @@ function references(){
   </div></footer>`;
 }
 
-$('site').innerHTML=header()+'<main>'+hero()+story()+catalog()+proposal()+references()+'</main>';
+$('site').innerHTML=header()+'<main>'+hero()+story()+simulatorSection()+catalog()+proposal()+references()+'</main>';
 setupChart();
 setupStory();
 setupCatalog();
+setupSimulators();
+// The chapters are inserted by JS. Align deep links after fonts settle on both languages.
+const entryHash=location.hash;
+const entryChapter=entryHash.startsWith('#sim-')?'simulators':entryHash.slice(1);
+if(chapters.some(([id])=>id===entryChapter)){
+  window.addEventListener('pageshow',async event=>{
+    if(event.persisted)return;
+    await document.fonts.ready;
+    requestAnimationFrame(()=>{
+      if(location.hash===entryHash) $(entryChapter).scrollIntoView({behavior:'instant',block:'start'});
+    });
+  },{once:true});
+}
 const burger=$('burger');
 function menu(open){
   burger.setAttribute('aria-expanded', open);
@@ -349,7 +466,7 @@ function indicate(){
   if(selected!==current){
     current=selected;
     document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current', a.hash==='#'+current?'location':'false'));
-    $('lang').href='?lang='+t('en','zh')+(current==='evidence'?'':'#'+current);
+    $('lang').href='?lang='+t('en','zh')+(current==='evidence'?'':current==='simulators'?'#sim-'+$('profile-choice').value:'#'+current);
   }
   $('progress').style.transform='scaleX('+window.scrollY/Math.max(1,document.documentElement.scrollHeight-window.innerHeight)+')';
 }
