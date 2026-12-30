@@ -90,7 +90,12 @@ figcaption{margin:14px 2px 0;color:var(--muted);font-size:12px;gap:8px;flex-wrap
 .terminal{padding:28px 32px 32px;border-radius:16px;background:#fffefa;border:1px solid #d9dfd4;box-shadow:0 8px 18px #20391a06,0 2px 2px #20391a08}
 .term-top,.trace-top{font-size:13px;color:var(--muted);padding-bottom:18px;border-bottom:1px solid var(--line)}
 .term-top .mono,.trace-top .mono{color:var(--forest);font-size:13px}
-.terminal .switch{margin:24px 0 18px}
+.intent,.requested{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;font-size:14px;font-weight:560}
+.intent{margin:22px 0 0}
+.intent .switch{background:#dae3d8}
+.requested{margin:22px 0 18px}
+.intent+.demo{margin-top:26px}
+@media(max-width:380px){.intent button,.requested button{padding:6px 10px}}
 .terminal h3{font-size:25px}
 html:lang(en) .terminal h3{font-size:31px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:8px 25px;margin:21px 0 24px;font-size:15px}
@@ -118,7 +123,11 @@ dt{color:var(--muted)}
 .lesson{margin-top:42px;padding-top:24px;border-top:1px solid #ced8cc;align-items:baseline;justify-content:flex-start;gap:5%}
 .lesson .mono{flex-shrink:0;color:var(--forest)}
 .lesson p{max-width:860px}
-.filters{margin:38px 0 24px;flex-wrap:wrap}
+.sample,.sample label{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;font-size:14px}
+.sample{margin-top:18px;scroll-margin-top:16px}
+.sample label{gap:6px;color:var(--muted);cursor:pointer}
+.sample input{accent-color:var(--forest);width:16px;height:16px;margin:0}
+.filters{margin:28px 0 24px;flex-wrap:wrap}
 #categories{display:flex;gap:6px;flex-wrap:wrap;scroll-margin-top:32px}
 #categories button{font-size:14px;line-height:1.4;padding:9px 14px;border-radius:24px;border:1px solid var(--line)}
 #categories button:hover{border-color:var(--forest)}
